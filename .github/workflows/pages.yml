@@ -1,8 +1,9 @@
 name: Update flights and publish Pages
 on:
+  workflow_dispatch:
+  # cron.surf: */5 * * * *
   schedule:
     - cron: '2-59/5 * * * *'
-  workflow_dispatch:
   push:
     branches: [main]
 
@@ -35,6 +36,23 @@ jobs:
           node --check app.js
           node --check airport.js
           python3 build_pages.py
+          sha256sum _site/snapshot.js _site/surface.js
+          python3 - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          def read(name):
+              return json.loads(Path('_site', name+'.js').read_text().split('=', 1)[1])
+          snap, board = read('snapshot'), read('surface')
+          tw = datetime.timezone(datetime.timedelta(hours=8))
+          def local(ts):
+              return datetime.datetime.fromtimestamp(ts, tw).isoformat(timespec='seconds')
+          print('snapshots', snap['now'], board['now'])
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as report:
+              print('### 航班資料產生時間（台北）', file=report)
+              print('- 航班地球', local(snap['now']/1000), len(snap['flights']), '班', file=report)
+              print('- 機場動態', local(board['now']), len(board['events']), '筆', file=report)
+              print('- 資料來源警告', '、'.join(snap['warnings']) or '無', file=report)
+          PY
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

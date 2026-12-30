@@ -8,7 +8,11 @@
 
 ## 自動更新
 
-GitHub Actions 在 UTC 每小時第 02、07、12 分鐘起每五分鐘執行，亦可在 Actions 手動執行 **Update flights and publish Pages**。排程與 Pages 快取可能造成延遲。超過十分鐘會標記為歷史快照。公開儲存庫連續 60 天沒有活動時，GitHub 可能停用排程，請到 Actions 檢查並重新啟用。
+在 GitHub 授權此專案使用 [cron.surf](https://cron.surf/en/github) 的 GitHub App 後，外部排程會從整點起每五分鐘呼叫一次 GitHub Actions。切換期間暫時保留 GitHub 原生排程，可能出現額外的更新。外部排程的事件類型為 `workflow_dispatch`，觸發者是 `cron-surf[bot]`。推送 main 或手動執行 **Update flights and publish Pages** 也會更新資料。
+
+可到 [Actions](https://github.com/wilson91605/FlightSchedule/actions/workflows/pages.yml) 查看執行者和摘要。摘要記錄兩份資料的產生時間、筆數與來源警告。排程、執行器排隊、Pages 發布及瀏覽器快取會影響實際更新時間。資料超過十分鐘會標記為歷史快照。
+
+排程由 .github/workflows/pages.yml 中的 `# cron.surf:` 註解設定，需保留該註解和 `workflow_dispatch`。若要停止外部觸發，可移除註解並推送，或在 GitHub App 設定移除本專案的存取權。
 
 工作流程使用 GitHub 託管的標準 Linux 執行器。先取得機場班表與定位，驗證兩份快照再發布。只上傳 _site 內列出的前端檔案，快取和歷史資料不會寫入 Git 紀錄。建置失敗時保留上次成功發布的網站。部署來源使用 GitHub Actions，預設分支為 main。複製本專案時請先調整工作流程的儲存庫名稱限制。
 
