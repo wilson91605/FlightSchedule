@@ -8,7 +8,7 @@
 
 ## 自動更新
 
-在 GitHub 授權此專案使用 [cron.surf](https://cron.surf/en/github) 的 GitHub App 後，外部排程會從整點起每五分鐘呼叫一次 GitHub Actions。切換期間暫時保留 GitHub 原生排程，可能出現額外的更新。外部排程的事件類型為 `workflow_dispatch`，觸發者是 `cron-surf[bot]`。推送 main 或手動執行 **Update flights and publish Pages** 也會更新資料。
+使用 [cron.surf](https://cron.surf/en/github) 的 GitHub App，從整點起每五分鐘觸發一次 GitHub Actions。GitHub 原生定時排程已移除。外部排程的事件類型為 `workflow_dispatch`，觸發者是 `cron-surf[bot]`。推送 main 或手動執行 **Update flights and publish Pages** 也會更新資料。
 
 可到 [Actions](https://github.com/wilson91605/FlightSchedule/actions/workflows/pages.yml) 查看執行者和摘要。摘要記錄兩份資料的產生時間、筆數與來源警告。排程、執行器排隊、Pages 發布及瀏覽器快取會影響實際更新時間。資料超過十分鐘會標記為歷史快照。
 
