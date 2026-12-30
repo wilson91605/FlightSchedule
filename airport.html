@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>機場動態 · FlightSchedule</title>
+<style>
+*{box-sizing:border-box}body{background:#060f1c;color:#ecf5ff;margin:0;font:14px system-ui,"Microsoft JhengHei",sans-serif;--line:#22374c;--a:#50ecd1;--b:#ffc076}
+header,nav,.bar,.flex,.buttons,footer{display:flex;align-items:center;gap:10px}header,.bar,.flex,footer{justify-content:space-between}
+header{height:68px;padding:0 2.5vw;border-bottom:1px solid var(--line);background:#0b1524}
+strong{font-size:20px}strong span{color:var(--a);font-size:26px}button,a,select{color:inherit;font:inherit;background:transparent;border:none;border-radius:8px;cursor:pointer;padding:9px 12px;text-decoration:none}
+button:hover,a:hover,.active,select{background:#21374e}button:disabled{opacity:.4}main{max-width:1800px;margin:auto;padding:18px 2vw}.bar,.buttons,footer{flex-wrap:wrap}h2{font-size:19px;margin:0 0 6px}small,footer{color:#9fb6cc;font-size:12px;line-height:1.65}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:16px;margin:16px 0}
+article,aside{border-radius:14px;background:#0b1929;border:1px solid var(--line);overflow:hidden}
+article{display:flex;flex-direction:column}.flex{padding:14px 16px;flex-wrap:wrap}.map{background:#0c212c;flex:1;display:flex;align-items:center;min-height:350px}
+svg{display:block;width:100%;max-height:68vh}svg text{font-family:system-ui,sans-serif;pointer-events:none}svg [data-no]{cursor:pointer}
+#list{overflow:auto;max-height:61vh;scrollbar-width:thin;scrollbar-color:#39536b transparent}
+#list button{display:grid;width:100%;grid-template-columns:1fr auto;text-align:left;gap:4px;border-top:1px solid var(--line);padding:13px 16px}
+#list button :nth-child(even){text-align:right}b{font-weight:650}#mode{color:var(--b)}#focus{min-height:93px;border-top:1px solid var(--line)}#play{background:#47e2c7;color:#042224;font-weight:700}#back{border:1px solid #46617c}#note{max-width:720px}footer a{color:#afe1ef;padding:0}#clock{font:600 17px monospace}.teal{color:var(--a)}.gold{color:var(--b)}
+@media(max-width:970px){.grid{grid-template-columns:minmax(0,1fr)}.map{min-height:0}#list{max-height:320px}header strong{font-size:15px}nav{gap:0}nav a{padding:7px}#clock{display:none}}
+@media(max-width:600px){header{flex-direction:column;height:auto;padding:10px}.map svg text{font-size:23px}.map svg [data-no] text{font-size:18px}.map{overflow:auto}.map svg{min-width:0}.flex{padding:10px}.bar{gap:12px}}
+#tools{padding:0 12px 8px}#tools button{background:#21374e;margin:0 5px}#credit{padding:5px 12px;font-size:11px;color:#b0c4da}#credit a{padding:0}#tileState{color:#ffc076}.map svg{touch-action:none;user-select:none}#scene{pointer-events:none}.map{min-height:0;background:#081927}
+#focus{justify-content:flex-start;gap:14px;padding:9px 14px}.flightdata{flex:1;min-width:min(230px,100%)}#spec{font-size:14px;font-weight:700;color:#9ff3e3}#livery{display:inline-block;margin-bottom:5px}#profile{width:100px;text-align:center}#silhouette{width:100px;height:86px}#profile small{font-size:10px}#tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#tools button{margin:0}#tools #follow{margin-left:auto;color:#62efd7;border:1px solid #327375}#tools #follow[aria-pressed=true]{color:#082122;background:#55dfc7}#scale{min-width:42px;text-align:center}#play,#back{padding:9px}#list{max-height:72vh}#focus .buttons{gap:6px}#credit{font-size:10px}#ruler{user-select:none}
+@media(max-width:970px){#list{max-height:360px}}@media(max-width:620px){#tools button{font-size:12px;padding:7px}#profile,#silhouette{width:76px}#silhouette{height:70px}#spec{font-size:12px}.flightdata{min-width:180px}#focus{gap:8px}#tools #follow{margin-left:0}}
+</style>
+<header><strong><span>✈</span> FlightSchedule</strong><nav><a href="index.html">航班地球</a><a class="active" href="airport.html">機場動態</a><a href="schedule.html">時刻表</a></nav><div id="clock"></div></header>
+<main>
+<div class="bar"><div><h2 id="title"></h2><small id="stamp"></small></div><div class="buttons"><button id="tpe" class="active">桃園 TPE</button><button id="tsa">松山 TSA</button><select id="direction" aria-label="模擬跑道方向"></select></div></div>
+<div class="grid">
+<article><div class="flex"><b id="mode"></b><small><span class="teal">● 離場</span>　<span class="gold">● 進場</span>　飛機按比例顯示 · 位置推估</small></div>
+<div id="tools"><button id="minus">−</button><span id="scale">1×</span><button id="plus">＋</button><button id="reset">全場</button> <button id="labels" aria-pressed="true">航班標籤 ✓</button> <button id="follow" aria-pressed="false">近看飛機</button> <select id="speed" aria-label="模擬播放速度" hidden><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option></select><button id="pause" hidden>暫停</button></div><div class="map"><svg viewBox="0 0 1200 610" aria-label="機場衛星底圖與推估起降動線"><defs id="fleet"></defs><g id="scene"><g id="base"></g></g><g id="traffic"></g><g id="ruler" pointer-events="none"></g></svg></div>
+<div id="credit"><span id="tileState"></span> <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">影像 © Esri, Maxar, Earthstar Geographics, GIS User Community</a> · <a href="https://www.openstreetmap.org/copyright">路網 © OpenStreetMap contributors · ODbL</a></div><div class="flex" id="focus"><div id="profile" hidden><svg id="silhouette" aria-label="機型外觀放大示意"></svg><small>外觀示意</small></div><div class="flightdata"><div id="spec"></div><small id="livery"></small><br><b id="selected"></b><br><small id="desc"></small></div><div class="buttons"><button id="back" hidden>回到目前</button><button id="play">模擬此班</button></div></div></article>
+<aside><div class="flex"><b>近期起降</b><small>台北時間 · 點選模擬</small></div><div id="list"></div></aside>
+</div>
+<footer><div id="note"><b>本網站由 AI 全程生成。航班資料、地圖及衛星影像來自第三方。</b><br>依班表機型與常見塗裝繪製，機長與翼展採代表規格。圓圈為定位輔助，機型未定時只顯示圓點。跑道、停機位、位置與起降時間均為推估。桃園與松山皆沿地圖路網模擬，衛星影像非即時。不可用於飛航或地面作業。</div><div><a href="https://ourairports.com/data/">OurAirports 跑道</a> · <a href="https://data.gov.tw/dataset/177644">桃園機場</a> · <a href="https://www.tsa.gov.tw/">松山機場</a></div></footer>
+</main><script src="surface.js"></script><script src="airport.js"></script></html>
+

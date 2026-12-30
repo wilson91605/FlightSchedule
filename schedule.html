@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlightSchedule ｜ 桃園與松山航班時刻表</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff4f8;color:#112e49;font:16px system-ui,sans-serif}
+main,header{width:min(94%,1000px);margin:auto}
+header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:26px 0;font-size:20px;font-weight:750}
+small{font-size:13px;font-weight:500;color:#52667b}
+section{background:linear-gradient(115deg,#0a284a,#175978);padding:36px;border-radius:18px;color:white}
+h1{margin:8px 0 0;font-size:clamp(24px,4vw,36px)}
+label{letter-spacing:2px;color:#92e7df;font-size:13px}
+time{font:32px monospace;display:block;margin-top:6px}
+nav{margin:24px 0 16px}
+button,input,select{font:inherit;padding:11px 20px;border:0;border-radius:10px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true]{background:#103856;color:white}
+input{width:min(100%,320px);border:1px solid #d5dfe8}
+article{background:white;border-radius:14px;overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td{padding:18px 22px;border-bottom:1px solid #edf1f5}
+th{font-size:14px;color:#506477;background:#f9fbfd}
+td:first-child{font:bold 20px monospace}
+td:nth-child(2){font-weight:650}
+span{color:#087565;background:#def6ee;border-radius:7px;padding:5px 10px;font-size:14px}
+.late{background:#fff1d5;color:#965000}
+@media(max-width:640px){section{padding:22px}td,th{padding:14px 7px;font-size:13px}td:first-child{font-size:15px}input{width:100%}span{padding:4px;font-size:12px}}
+</style>
+<header><a href="index.html" style="color:inherit">← 航班地球</a> <a href="airport.html">機場動態</a><small><b id="updated"></b></small></header>
+<main>
+<section><div><label for="airport">機場　</label><select id="airport"><option value="TPE">桃園 TPE</option><option value="TSA">松山 TSA</option></select><h1>近期航班時刻表</h1></div>
+<div><label>台北時間 UTC+8</label><time></time></div></section>
+<nav><div><button aria-pressed="true">出發 ↗</button> <button aria-pressed="false">抵達 ↘</button></div>
+<input type="search" placeholder="搜尋航班、城市或機場代碼" aria-label="搜尋航班、城市或機場代碼"></nav>
+<article><table><thead><tr><th>機場時間</th><th>航班</th><th id="city"></th><th>航空公司</th><th>狀態</th></tr></thead>
+<tbody aria-live="polite"></tbody></table></article>
+<p><small>本網站由 AI 全程生成。航班資料、地圖及衛星影像來自第三方。</small></p>
+<p><small>資料涵蓋更新時間前後各約兩小時，採用機場公布的最新台北時間。實際航班請以航空公司或機場公告為準。</small></p>
+</main>
+<script src="surface.js"></script>
+<script>
+const input=document.querySelector('input'),airport=document.querySelector('#airport'),buttons=document.querySelectorAll('button');
+let inbound=false;
+const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',timeStyle:'medium'});
+function render(){
+ document.querySelector('#city').textContent=inbound?'出發地':'目的地';
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===Number(inbound)));
+ const query=input.value.toUpperCase().replace(/\s/g,'');
+ const rows=surface.events.filter(f=>f.site===airport.value&&f.dep!==inbound&&[f.no,f.other,f.city,f.airline].join('').toUpperCase().replace(/\s/g,'').includes(query));
+ const tbody=document.querySelector('tbody');tbody.replaceChildren();
+ for(const f of rows){
+  const tr=tbody.insertRow();
+  for(const val of [clock.format(f.stamp*1000).slice(0,5),f.no,f.city+' '+f.other,f.airline])tr.insertCell().textContent=val;
+  const tag=document.createElement('span');tag.textContent=f.status||'表定';
+  if(/延誤|取消|變更/.test(f.status))tag.className='late';tr.insertCell().append(tag)
+ }
+ if(!rows.length){const cell=tbody.insertRow().insertCell();cell.colSpan=5;cell.textContent='目前無符合條件的航班'}
+}
+buttons.forEach((b,i)=>b.onclick=()=>{inbound=!!i;render()});
+input.oninput=airport.onchange=render;
+function tick(){
+ document.querySelector('time').textContent=clock.format(new Date());
+ const date=new Date(surface.now*1000);
+ document.querySelector('#updated').textContent=(Date.now()-date>600000?'歷史快照 ':'資料更新 ')+date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+(surface.warnings.length?' · 部分資料更新異常':'')
+}
+tick();setInterval(tick,1000);render();
+if(location.protocol!=='file:')setInterval(async()=>{
+ if(document.hidden)return;
+ try{
+  const response=await fetch('surface.js?v='+Math.floor(Date.now()/60000),{cache:'no-store'});
+  const d=JSON.parse((await response.text()).replace('window.surface=',''));
+  if(d.now>surface.now){window.surface=d;render();tick()}
+ }catch{}
+},60000);
+</script></html>

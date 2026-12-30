@@ -1,0 +1,17 @@
+# Generated files and local caches
+_site/
+__pycache__/
+*.pyc
+*.cache
+*.tmp
+tmp.js
+snapshot.js
+surface.js
+previous.json
+routes.json
+*.log
+.env*
+.venv/
+.vscode/
+.DS_Store
+Thumbs.db

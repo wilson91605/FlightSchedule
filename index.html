@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>航班地球 ｜ FlightSchedule</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060e1c;color:#edf7ff;font:14px system-ui,"Microsoft JhengHei",sans-serif;--a:#51eed3;--b:#ffbf6c;--line:#213247}
+header,nav,.row,footer,.tools,.tabs,.brand{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;padding:0 2vw;background:#0b1524}
+header{height:70px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:750;letter-spacing:-.5px}.logo{color:var(--a);font-size:30px}
+button,input,a{font:inherit;color:inherit;background:transparent;border:none;border-radius:8px;padding:9px 12px;text-decoration:none;cursor:pointer}
+button:hover,a:hover,.active{background:#22364c;color:white}button:focus-visible{outline:2px solid var(--a)}
+main{display:grid;grid-template-columns:336px 1fr;height:calc(100dvh - 112px)}
+aside{display:flex;flex-direction:column;background:#0c1828;border-right:1px solid var(--line);min-height:0}
+section{padding:20px 18px 12px}h2{font-size:19px;margin:0 0 16px;display:flex;justify-content:space-between}
+#count{color:var(--a);font:600 19px monospace}
+.tabs{gap:3px;padding:4px;background:#06111e;border-radius:10px}.tabs button{flex:1;padding:8px 0}
+input{width:100%;border:1px solid #304258;margin:12px 0;cursor:text}input::placeholder{color:#98adc1}
+#dir button{flex:1;padding:7px 0}
+#list{overflow:auto;scrollbar-width:thin;scrollbar-color:#364963 transparent;padding:0 10px}
+.flight{width:100%;display:grid;grid-template-columns:1fr auto;gap:6px;text-align:left;border-bottom:1px solid var(--line);padding:14px 12px}
+strong{font:700 16px ui-monospace,Consolas,monospace;letter-spacing:.4px}
+small,footer,#stamp{font-size:12px;color:#9bafc5}
+#map{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at center,#122d50,#040b17 72%)}
+canvas,svg{width:100%;height:100%;position:absolute;inset:0}svg{touch-action:none;cursor:grab}svg:active{cursor:grabbing}
+.tools,.caption,.legend,#info{position:absolute;z-index:1}
+.tools{right:18px;top:18px;background:#0c192be8;border:1px solid #2c4059;border-radius:10px;gap:1px}
+.caption{left:21px;top:21px;pointer-events:none}.caption b{display:block;margin-bottom:4px;letter-spacing:1px}
+.legend{bottom:15px;left:18px;background:#081423cf;padding:10px;border-radius:8px;font-size:12px;pointer-events:none}
+#info{background:#091729f7;border:1px solid #425d76;box-shadow:0 12px 38px #0008;border-radius:14px;width:min(310px,95%);padding:16px;pointer-events:none}
+#info h3{margin:10px 0;font-size:18px}#info div{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #304056;padding-top:10px}
+#info small{display:block;margin-bottom:3px}
+footer{height:42px;gap:4px;border-top:1px solid var(--line)}footer a{padding:0;color:#b1d7ea}
+@media(max-width:800px){main{display:flex;flex-direction:column-reverse;height:auto}#map{height:62dvh;min-height:420px}aside{height:65dvh}.brand{font-size:16px}header{height:58px}.brand small,.hide{display:none}.tools{top:55px;right:8px;font-size:12px}.caption{top:9px;left:12px}footer{height:auto;padding:12px;flex-wrap:wrap}nav{gap:0}nav a{padding:6px}.legend{left:5px;bottom:6px}}
+.filters{margin:10px 0;gap:20px}.filters input{width:auto;margin:0 6px 0 0;accent-color:#51eed3}.filters label{cursor:pointer}#stats{line-height:1.7}.tag{color:#98b3c9;font-size:11px}#info{max-height:94%;overflow:hidden}.caption{text-shadow:0 1px 6px #000}.tools button{padding:9px}
+@media(min-width:801px) and (max-width:1080px){.tools{top:75px}}
+
+svg .lit{stroke:white;stroke-width:2.8;opacity:1;filter:drop-shadow(0 0 4px #4bdcff)}
+#routePanel{position:absolute;z-index:4;width:min(300px,96%);padding:12px 14px;background:#091729fa;border:1px solid #466482;border-radius:14px;box-shadow:0 12px 48px #0009}
+.routeHead,.routeRows button{display:flex;align-items:center;justify-content:space-between}
+.routeHead{font-size:16px}.routeHead button{padding:0 6px;font-size:20px;color:#b7cfe9}
+.routeRows{margin-top:8px;max-height:min(260px,31dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#364963 transparent}
+.routeRows button{display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;padding:10px 6px;text-align:left;border-top:1px solid #253a52}
+.routeRows button :nth-child(even){text-align:right}
+.routeRows button:hover{background:#23405d}
+footer span{min-width:0}footer span:last-child{text-align:right}@media(min-width:801px) and (max-width:1150px){footer{height:70px}main{height:calc(100dvh - 140px)}}@media(max-width:800px){footer span:last-child{text-align:left}}
+</style>
+<header><div class="brand"><span class="logo">✈</span> FlightSchedule <small>　全球航線</small></div><nav><a class="active" href="./index.html">航班地球</a><a href="airport.html">機場動態</a><a href="schedule.html">時刻表</a><strong class="hide" id="clock"></strong></nav></header>
+<main>
+<aside><section><h2>航班追蹤 <span id="count"></span></h2>
+<div class="tabs" id="airport"><button class="active">全部機場</button><button>桃園 TPE</button><button>松山 TSA</button></div>
+<input id="q" type="search" placeholder="搜尋航班、機場、城市或機型" aria-label="搜尋航班">
+<div id="dir" class="row"><button class="active">全部</button><button style="color:var(--a)">↗ 出發</button><button style="color:var(--b)">↘ 抵達</button></div><div class="row filters"><label><input id="us" type="checkbox">北美航線</label><label><input id="real" type="checkbox">只看實測</label></div><small id="stats"></small></section>
+<div id="list"></div></aside>
+<div id="map"><canvas></canvas><svg></svg>
+<div class="caption"><b>桃園 · 松山　全球航線</b><span id="stamp"></span></div>
+<div class="tools"><button id="home">全球</button><button id="pac">太平洋</button><button id="tw">台灣</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="放大">＋</button></div>
+<div class="legend"><span style="color:var(--a)">● 出發</span>　<span style="color:var(--b)">● 抵達</span>　虛線為推估<span class="hide">　·　滑鼠移到航線查看航班 · 點選定位</span></div>
+<div id="routePanel" aria-label="航線航班清單" hidden></div><div id="info" hidden></div></div>
+</main>
+<footer><span>本網站由 AI 全程生成。航班資料、地圖及衛星影像來自第三方。<br>航線及推估位置僅供參考，請以機場公告為準。</span><span>資料　<a href="https://adsb.lol/">adsb.lol</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>　<a href="https://www.adsbdb.com/">adsbdb</a>　<a href="https://opensky-network.org/">OpenSky</a>　<a href="https://data.gov.tw/dataset/177644">桃園</a>　<a href="https://www.tsa.gov.tw/">松山</a>　<a href="https://ourairports.com/">OurAirports</a>　<a href="https://github.com/turban/webgl-earth">地球貼圖</a></span></footer>
+<script src="snapshot.js"></script><script src="app.js"></script></html>
+
+
