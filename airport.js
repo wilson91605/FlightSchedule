@@ -355,7 +355,7 @@ const motion=onTrack;
 function tick(){
  const n=now(),stale=n-surface.now>600||Math.abs(n-surface.now)>7200,ref=stale?surface.now:n;
  $('#clock').textContent=fmt(n);
- $('#stamp').textContent=(stale?'歷史班表 ':'班表更新 ')+new Date(surface.now*1000).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'})+' '+fmt(surface.now)+(surface.warnings.length?' · 部分資料更新異常':'');
+ $('#stamp').textContent=(stale?'歷史班表 ':'班表更新 ')+new Date(surface.now*1000).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'})+' '+fmt(surface.now)+(surface.warnings.length?' · '+surface.warnings.join('、'):'');
  const rows=flights.filter(f=>Math.abs(f.at-ref)<2700||f.id===chosen).sort((a,b)=>Math.abs(a.at-ref)-Math.abs(b.at-ref));
  const active=rows.filter(f=>!f.parked&&motion(f,ref-f.at));
  const selected=rows.find(f=>f.id===chosen)||active[0]||rows[0];

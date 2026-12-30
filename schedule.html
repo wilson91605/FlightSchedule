@@ -64,7 +64,7 @@ input.oninput=airport.onchange=render;
 function tick(){
  document.querySelector('time').textContent=clock.format(new Date());
  const date=new Date(surface.now*1000);
- document.querySelector('#updated').textContent=(Date.now()-date>600000?'歷史快照 ':'資料更新 ')+date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+(surface.warnings.length?' · 部分資料更新異常':'')
+ document.querySelector('#updated').textContent=(Date.now()-date>600000?'歷史快照 ':'資料更新 ')+date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+(surface.warnings.length?' · '+surface.warnings.join('、'):'')
 }
 tick();setInterval(tick,1000);render();
 if(location.protocol!=='file:')setInterval(async()=>{

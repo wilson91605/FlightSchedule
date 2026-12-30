@@ -12,18 +12,42 @@ sources={'TPE':'https://odp.taoyuan-airport.com/dataset/2025102001?format=csv'}
 for k,v in zip(('國內離站','國內到站','國際到站','國際離站'),('c0f7d5b4-ba73-46d2-8485-6595c64c4e17','3057d52f-7a71-49e1-a0d4-87ffa3449a6a','7dc1379a-9485-4491-866d-fc4f9590ffcf','42879f51-f47f-4d26-8b2b-5535c652cbde')):
     sources[k]='https://www.tsa.gov.tw/api/publicDataArea/GetFormaterData?id='+v
 def raw(url):
-    return subprocess.check_output(['curl.exe' if os.name=='nt' else 'curl','-fsSL','--compressed','--connect-timeout','7','--max-time','20',url],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).decode('utf-8-sig')
+    return subprocess.check_output(['curl.exe' if os.name=='nt' else 'curl','-fsSL','--compressed','--connect-timeout','12','--max-time','20',url],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).decode('utf-8-sig')
 def board(k):
     path=root/(k+'.cache')
     try:
         s=raw(sources[k])
         if k=='TPE':
+            if dt.datetime.now(tz).date().isoformat() not in s:raise ValueError('stale TPE source')
             if '航空公司代碼' not in s or len(s.splitlines())<2:raise ValueError()
         elif not isinstance(json.loads(s),list):raise ValueError()
         path.write_text(s,'utf8')
         return k,s,True
     except Exception:
-        return k,path.read_text('utf8') if path.exists() and time.time()-path.stat().st_mtime<1800 else '',False
+        if path.exists() and time.time()-path.stat().st_mtime<1800:
+            return k,path.read_text('utf8'),False
+        if k=='TPE':
+            return k,fallback_tpe(time.time()),False
+        return k,'',False
+def fallback_tpe(now):
+    """Reconstruct scheduled times only. Never invent actual departure/arrival states."""
+    reference=json.loads((root/'tpe_schedule.json').read_text('utf8'))
+    today=dt.datetime.fromtimestamp(now,tz).date()
+    out=io.StringIO()
+    writer=csv.writer(out)
+    for offset in (-1,0,1):
+        day=today+dt.timedelta(days=offset)
+        date=day.isoformat()
+        for direction,air,num,other,carrier,city,model,times,days in reference:
+            exact=date in times
+            if not exact and (date in ('2026-12-29','2026-12-30','2026-12-31') or day.isoweekday() not in days):
+                continue
+            clock=times.get(date) or list(times.values())[-1]
+            writer.writerow(['',direction,air,carrier,num,'',date,clock,'','',other,'',city,'','','',
+                             '備援表定' if exact else '週期推估','Reference',model])
+    return out.getvalue()
+
+
 def coords(p):return math.radians(p['latitude']),math.radians(p['longitude'])
 def distance(a,b):
     x,y=coords(a);u,v=coords(b)
@@ -55,11 +79,11 @@ def candidates(boards,now):
             for a in csv.reader(io.StringIO(s)):
                 if len(a)<19 or not a[18].strip() or a[1] not in ('A','D'):continue
                 dep=a[1]=='D'
-                if dep and a[13]!='出發' and a[17]!='Flew' or a[13] in ('已到','取消') or a[17] in ('To Gate','Cancelled','Landed'):continue
+                if dep and a[13]!='出發' and a[17] not in ('Flew','Reference') or a[13] in ('已到','取消') or a[17] in ('To Gate','Cancelled','Landed'):continue
                 try:
                     stamp=dt.datetime.fromisoformat((a[8] or a[6])+'T'+(a[9] or a[7])).replace(tzinfo=tz).timestamp()
                     add(a[2],a[4],a[3],a[18],'TPE' if dep else a[10],a[10] if dep else 'TPE',stamp,dep,city=a[12])
-                    if dep and a[17]!='Flew':
+                    if dep and a[17] not in ('Flew','Reference'):
                         key=icao.get(a[2],a[2])+a[4].strip().lstrip('0')
                         if key in result:result[key]['observedOnly']=True
                 except (ValueError,KeyError):continue
@@ -130,7 +154,7 @@ def write_airport(boards,now,observations):
                 if e['site']!=site or icao.get(e['no'][:2],e['no'][:2])+e['no'][2:]!=call:continue
                 points.append(dict(site=site,no=e['no'],lat=a['lat'],lon=a['lon'],track=a.get('track'),ts=a['ts'],ground=a.get('alt_baro')=='ground'))
                 break
-    payload=dict(now=round(now),events=sorted(events,key=lambda e:e['stamp']),points=points,warnings=[k for k,s,ok in boards if not ok])
+    payload=dict(now=round(now),events=sorted(events,key=lambda e:e['stamp']),points=points,warnings=[('桃園備援班表' if 'Reference' in s else '桃園快取') if k=='TPE' else k for k,s,ok in boards if not ok])
     (root/'surface.tmp').write_text('window.surface='+json.dumps(payload),'utf8')
     os.replace(root/'surface.tmp',root/'surface.js')
 
@@ -140,7 +164,7 @@ def update():
     if not any(ok for _,_,ok in boards):
         raise ValueError('No current airport feeds; keep last good deployment')
     flights=candidates(boards,now)
-    warnings=[k for k,s,ok in boards if not ok]
+    warnings=[('桃園備援班表' if 'Reference' in s else '桃園快取') if k=='TPE' else k for k,s,ok in boards if not ok]
     history=root/'previous.json'
     if history.exists():
         for k,f in json.loads(history.read_text()).items():
@@ -187,6 +211,8 @@ def update():
         if hit:
             p=dict(latitude=hit['lat'],longitude=hit['lon'])
             if distance(f['o'],p)+distance(p,f['b'])>f['dist']*1.25+300:hit=None
+        if hit:
+            if hit['ts']>now+120 or now-hit['ts']>1100:hit=None
         if hit:
             f.update(hit);f['seen_pos']=now-hit['ts']
         elif not f.get('observedOnly') and f['start']<=now<f['end']:

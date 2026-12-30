@@ -33,3 +33,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory _site
 - [adsb.lol](https://www.adsb.lol/)、[OpenSky Network](https://opensky-network.org/)、[adsbdb](https://www.adsbdb.com/)、[OurAirports](https://ourairports.com/data/)。
 - 跑滑道幾何 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。OpenStreetMap 及 adsb.lol 資料依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 授權。路網座標已投影及整理為動畫路徑。
 - [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer)，Esri、Maxar、Earthstar Geographics 及 GIS User Community。地球貼圖來源為 [webgl-earth](https://github.com/turban/webgl-earth)。
+
+## 桃園備援模式
+
+若桃園即時航班資料連線失敗，先沿用三十分鐘內的有效快取，再使用 tpe_schedule.json。備援資料取自 2026 年 12 月 29 至 31 日的機場表定時間及[定期航班](https://data.gov.tw/dataset/7869)的近期星期規律。日期以外的班次標示為週期推估，可能與實際航班不符。定位仍由雲端另行查詢，實測指座標有回報，不代表機場已確認航班狀態。即時來源恢復後優先採用即時資料。
